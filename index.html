@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eat Freak - Order Punching</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Core Colors */
+        :root {
+            --primary-color: #E63946; 
+            --primary-dark: #C1121F;
+            --dark-blue-bg: #0A1931; 
+            --light-gray: #F8F9FA;
+            --card-bg: #FFFFFF;
+            --text-main: #000000; 
+            --text-muted: #6C757D;
+            --accent-color: #FF8C00; 
+            --success-color: #2A9D8F;
+            --radius-lg: 12px;
+            --shadow-soft: 0 2px 8px rgba(0,0,0,0.06);
+            --shadow-hover: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--light-gray);
+            color: var(--text-main);
+            margin: 0;
+            padding-bottom: 100px;
+            -webkit-font-smoothing: antialiased;
+            scroll-behavior: smooth;
+        }
+
+        /* --- TIGHTENED TOP VISUAL CONTAINER --- */
+        .visual-top-container {
+            background-color: var(--dark-blue-bg);
+            padding: 10px; 
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            color: #FFF;
+            margin-bottom: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow-soft);
+        }
+
+        /* Search Area */
+        .search-area-wrapper {
+            width: 100%;
+            position: relative;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 8px 15px 8px 35px; 
+            border: none;
+            border-radius: 20px;
+            box-sizing: border-box;
+            font-size: 0.85rem;
+            font-family: 'Poppins', sans-serif;
+            background-color: #FFF;
+            box-shadow: var(--shadow-soft);
+            height: 35px;
+        }
+        #searchInput::placeholder { color: var(--text-muted); font-weight: 400;}
+        #searchInput:focus { outline: 2px solid var(--accent-color); }
+
+        .search-icon-inside {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            left: 12px;
+            width: 14px;
+            height: 14px;
+            fill: var(--text-muted);
+        }
+
+        /* LIVE TABLE TRACKER UI */
+        .table-tracker {
+            display: flex;
+            overflow-x: auto;
+            gap: 6px;
+            margin-top: 8px;
+            padding-bottom: 4px;
+            scrollbar-width: none; 
+            -webkit-overflow-scrolling: touch;
+            transition: opacity 0.3s;
+        }
+        .table-tracker::-webkit-scrollbar { display: none; }
+
+        .table-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #FFF;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .table-btn.active {
+            background: var(--success-color);
+            border-color: var(--success-color);
+        }
+        .table-btn.has-items:not(.active) {
+            border-color: var(--accent-color);
+        }
+        .table-badge {
+            background: #FFF;
+            color: var(--text-main);
+            font-size: 0.55rem;
+            padding: 1px 5px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        /* --- MAIN CONTENT WRAPPER --- */
+        .content-wrapper {
+            display: flex;
+            align-items: flex-start;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 10px 15px 10px;
+            gap: 8px;
+            transition: opacity 0.3s;
+        }
+
+        main#menuContainer { 
+            flex: 1; 
+            min-width: 0; 
+            padding: 0; 
+        }
+
+        /* --- RIGHT VERTICAL SIDEBAR FOR CATEGORIES --- */
+        .right-sidebar {
+            position: sticky;
+            top: 105px; 
+            width: 75px; 
+            flex-shrink: 0;
+            max-height: calc(100vh - 190px); 
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-bottom: 20px;
+        }
+        .right-sidebar::-webkit-scrollbar { display: none; }
+
+        .cat-chip {
+            background: var(--card-bg); 
+            color: var(--text-main);
+            border: 1px solid #EEE;
+            padding: 8px 4px; 
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .cat-chip:active { transform: scale(0.92); background-color: #F8F9FA; }
+
+        .cat-chip-emoji {
+            font-size: 1.8rem; 
+            margin-bottom: 4px;
+            line-height: 1;
+        }
+        .cat-chip-text {
+            font-size: 0.7rem; 
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.2;
+            word-wrap: break-word;
+        }
+
+        .category { margin-bottom: 20px; scroll-margin-top: 110px; } 
+
+        .category-header {
+            background-color: transparent; color: var(--text-main); padding: 5px 0; margin: 0;
+            font-size: 1.05rem; font-weight: 700; border-bottom: 1px solid #E5E5E5; margin-bottom: 8px;
+        }
+
+        /* --- TAP TO ADD BADGE --- */
+        .tap-qty-badge {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background-color: var(--primary-color);
+            color: #FFF;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            pointer-events: none; 
+        }
+
+        /* --- 3-COLUMN GRID FOR ALL ITEMS (INCLUDING COMBOS) --- */
+        .item-list { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 6px; 
+        }
+
+        /* Standard Item Card */
+        .item-card {
+            background-color: var(--card-bg); 
+            border-radius: 10px;
+            border: 1px solid #EEE; 
+            display: flex; 
+            flex-direction: column;
+            box-shadow: var(--shadow-soft); 
+            transition: transform 0.1s;
+            position: relative; 
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: 8px; 
+        }
+        .item-card:active { transform: scale(0.95); background-color: #F8F9FA;}
+        .item-card.selected { border: 2px solid var(--primary-color); background-color: #FFF5F5; }
+
+        .item-icon-large {
+            font-size: 1.8rem; 
+            text-align: center;
+            line-height: 1;
+            margin-bottom: 2px;
+        }
+
+        .item-details { 
+            padding: 2px 4px 8px 4px; 
+            display: flex; 
+            flex-direction: column; 
+            flex-grow: 1; 
+            align-items: center;
+            text-align: center;
+        }
+        .item-name { font-weight: 700; color: #000; font-size: 0.6rem; margin-bottom: 2px; line-height: 1.2; word-wrap: break-word;}
+        
+        .item-bottom-row {
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
+            margin-top: auto;
+            width: 100%;
+        }
+        .item-price { color: var(--primary-color); font-weight: 700; font-size: 0.75rem; }
+
+        /* Compact Combo Card Matching Grid */
+        .combo-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            border-radius: 10px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 6px;
+            position: relative; 
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.1s;
+            border: 2px solid transparent;
+            min-height: 90px;
+        }
+        .combo-card:active { transform: scale(0.95); }
+        .combo-card.selected { border: 2px solid var(--success-color); box-shadow: 0 0 12px rgba(42, 157, 143, 0.5); }
+
+        .combo-card-title {
+            font-weight: 800; 
+            color: #FFFFFF; 
+            font-size: 0.55rem; 
+            line-height: 1.2;
+            text-align: center;
+            margin-bottom: 8px;
+            word-wrap: break-word;
+            width: 100%;
+        }
+
+        .combo-card-price {
+            font-weight: 700;
+            color: var(--primary-dark);
+            background: #FFF;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.7rem;
+            box-shadow: var(--shadow-soft);
+            margin-top: auto;
+        }
+
+        /* Floating Order Summary */
+        .order-summary {
+            position: fixed; bottom: 0; left: 0; width: 100%; background-color: var(--card-bg);
+            padding: 12px 15px; box-shadow: 0 -10px 20px rgba(0,0,0,0.08); display: flex;
+            justify-content: space-between; align-items: center; border-top-left-radius: 20px;
+            border-top-right-radius: 20px; box-sizing: border-box; z-index: 101;
+            transition: opacity 0.3s;
+        }
+
+        .total-block { display: flex; flex-direction: column; }
+        .total-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600;}
+        .total-amount { font-size: 1.3rem; font-weight: 700; color: var(--text-main); line-height: 1;}
+
+        .btn-punch {
+            background-color: var(--primary-color); color: white; border: none; padding: 10px 20px; 
+            border-radius: 30px; font-size: 0.95rem; font-weight: 600; cursor: pointer; 
+            box-shadow: 0 4px 10px rgba(230, 57, 70, 0.4); 
+        }
+
+        /* Cart Modal Styles */
+        .modal {
+            display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background-color: var(--card-bg); margin: auto; position: absolute; bottom: 0; width: 100%;
+            border-top-left-radius: 24px; border-top-right-radius: 24px; padding: 25px 20px;
+            box-sizing: border-box; max-height: 85vh; overflow-y: auto; animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .close-btn { color: var(--text-muted); float: right; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 1; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #E5E5E5; padding: 15px 0; }
+        .cart-item-name { font-weight: 600; font-size: 1rem; color: var(--text-main); line-height: 1.2;}
+        .cart-item-calc { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+        .cart-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .btn-add-more { background-color: var(--light-gray); color: var(--text-main); border: 2px solid #E5E5E5; box-shadow: none; justify-content: center; display: flex; }
+        
+        .btn-paid { 
+            box-shadow: 0 4px 15px rgba(0,0,0, 0.1); 
+            width: 100%; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            gap: 8px; 
+            color: white;
+            padding: 14px 20px;
+        }
+        
+        .modal .item-controls { 
+            display: flex; align-items: center; justify-content: flex-end; background: transparent;
+            width: auto; gap: 8px;
+        }
+        .modal .btn-qty {
+            background-color: #FFF; border: 1px solid #E5E5E5; color: var(--text-main); width: 28px; height: 28px;
+            border-radius: 50%; font-size: 1rem; font-weight: bold; display: flex; justify-content: center;
+            align-items: center; cursor: pointer; box-shadow: none;
+        }
+        .modal .qty-display { font-weight: 700; font-size: 0.9rem; text-align: center; }
+
+        .footer-tag { text-align: center; font-size: 0.7rem; color: var(--text-muted); margin-top: 20px; padding-bottom: 20px; }
+
+        /* --- CUSTOM TOAST NOTIFICATION --- */
+        #toastBox {
+            position: fixed;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--dark-blue-bg);
+            color: #FFF;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 9999;
+            transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        #toastBox.show {
+            bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="visual-top-container">
+    <div style="display: flex; gap: 6px; align-items: center; width: 100%;">
+        <div class="search-area-wrapper" style="flex: 1;">
+            <input type="text" id="searchInput" placeholder="Search menu...">
+            <svg class="search-icon-inside" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+        </div>
+        
+        <button id="lockBtn" onclick="toggleMenuLock()" style="background:#457b9d; color:#fff; border:none; border-radius:12px; width:35px; height:35px; display:flex; justify-content:center; align-items:center; font-size:1.1rem; box-shadow:var(--shadow-soft); cursor:pointer;" title="Lock Menu">🔓</button>
+
+        <button onclick="toggleFullScreen()" style="background:#457b9d; color:#fff; border:none; border-radius:12px; width:35px; height:35px; display:flex; justify-content:center; align-items:center; font-family:'Poppins', sans-serif; box-shadow:var(--shadow-soft); cursor:pointer;" title="Toggle Fullscreen">🔲</button>
+
+        <button onclick="showLedger()" style="background:#fca311; color:#000; border:none; border-radius:12px; padding:0 10px; font-family:'Poppins', sans-serif; font-weight:700; font-size:0.8rem; box-shadow:var(--shadow-soft); cursor:pointer; height: 35px; white-space: nowrap;">📒</button>
+
+        <button onclick="showActiveOrders()" style="background:var(--accent-color); color:#fff; border:none; border-radius:12px; padding:0 10px; font-family:'Poppins', sans-serif; font-weight:600; font-size:0.8rem; box-shadow:var(--shadow-soft); cursor:pointer; height: 35px; white-space: nowrap;">🍳</button>
+    </div>
+
+    <div class="table-tracker" id="tableTracker"></div>
+</div>
+
+<div class="content-wrapper">
+    <main id="menuContainer"></main>
+    <aside class="right-sidebar" id="categoryChips"></aside>
+</div>
+
+<div class="footer-tag">Made with ❤️ for food lovers.</div>
+
+<div class="order-summary">
+    <div class="total-block">
+        <span class="total-label">Your Total</span>
+        <span class="total-amount" id="totalAmount">₹0</span>
+    </div>
+    <button class="btn-punch" onclick="openCart()">View Cart</button>
+</div>
+
+<div id="cartModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeCart()">&times;</span>
+        <h2 style="margin-top: 0; font-weight: 700; color: #000;">Checkout</h2>
+        
+        <div style="margin-bottom: 10px; background: #FFF5F5; padding: 12px; border-radius: 12px; border: 2px solid var(--primary-color);">
+            <p style="margin:0; font-weight: 700; color: var(--primary-color); font-size: 1.1rem;" id="cartTableLabel">Sending order for: Table 1</p>
+        </div>
+
+        <div id="cartItemsList"></div>
+        
+        <input type="number" id="customerPhone" placeholder="Customer Phone (For Pay Later/Khata)" style="width:100%; padding:12px; border-radius:12px; border:2px solid #EEE; margin-top:15px; font-family:'Poppins', sans-serif; font-size: 0.9rem; outline: none; box-sizing: border-box;" onfocus="this.style.borderColor='var(--accent-color)'" onblur="this.style.borderColor='#EEE'">
+        
+        <div style="margin-top: 15px; font-size: 1.4rem; font-weight: 700; text-align: right; border-top: 2px solid #EEE; padding-top: 15px; color: #000;">
+            Total: <span id="modalTotalAmount" style="color: var(--primary-color);">₹0</span>
+        </div>
+        
+        <div class="cart-buttons">
+            <button class="btn-punch btn-paid" style="background-color: var(--success-color);" onclick="submitOrder('Paid in Advance')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/></svg>
+                SEND (PAID)
+            </button>
+            <button class="btn-punch btn-paid" style="background-color: var(--primary-color);" onclick="submitOrder('Unpaid')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3.5a.5.5 0 0 1-.5-.5v-3.5A.5.5 0 0 1 8 4z"/></svg>
+                SEND (UNPAID)
+            </button>
+            <button class="btn-punch btn-paid" style="background-color: #fca311; color: #000;" onclick="submitOrder('Pay Later')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M4 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm11-4a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V6zM3 3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H3z"/></svg>
+                SEND (PAY LATER / KHATA)
+            </button>
+            <button class="btn-punch btn-add-more" onclick="closeCart()">
+                Keep Editing Order
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toastBox">Message goes here</div>
+
+<script>
+    let idCounter = 1;
+    function genId(prefix) { return prefix + "_" + (idCounter++); }
+
+    function showToast(message) {
+        const toast = document.getElementById("toastBox");
+        toast.innerText = message;
+        toast.classList.add("show");
+        setTimeout(() => {
+            toast.classList.remove("show");
+        }, 3000); 
+    }
+
+    // --- HARDCODED MENU DATA ---
+    const defaultMenuData = [
+        {
+            category: "🍱 FREAKY COMBOS",
+            items: [
+                { id: genId("cb"), name: "Aloo Tikki Burger + Fries + Coke", desc: "", price: 190 },
+                { id: genId("cb"), name: "Cheese Burger + Fries + Coke", desc: "", price: 210 },
+                { id: genId("cb"), name: "Cheese Burger + Peri Peri Fries + Coke", desc: "", price: 215 },
+                { id: genId("cb"), name: "Cold Coffee + Cheese Burger + Peri Peri Fries", desc: "", price: 205 },
+                { id: genId("cb"), name: "Mojito + Cheese Burger + Fries", desc: "", price: 220 },
+                { id: genId("cb"), name: "White Sauce Pasta + Fries + Burger + 2 Coke", desc: "", price: 390 }
+            ]
+        },
+        {
+            category: "🍔 BURGERS",
+            items: [
+                { id: genId("bg"), name: "Aloo Tikki Burger", desc: "", price: 50 },
+                { id: genId("bg"), name: "Cheese Burger", desc: "", price: 70 },
+                { id: genId("bg"), name: "Paneer Cheese Burger", desc: "", price: 80 },
+                { id: genId("bg"), name: "Baked Cheese Burger", desc: "", price: 90 },
+                { id: genId("bg"), name: "Supreme Burger", desc: "", price: 90 }
+            ]
+        },
+        {
+            category: "🥪 SANDWICH",
+            items: [
+                { id: genId("sd"), name: "Veg Sandwich", desc: "", price: 80 },
+                { id: genId("sd"), name: "Veg Cheese Sandwich", desc: "", price: 120 },
+                { id: genId("sd"), name: "Corn & Cheese Sandwich", desc: "", price: 120 },
+                { id: genId("sd"), name: "Chilli Cheese Sandwich", desc: "", price: 140 },
+                { id: genId("sd"), name: "Tandoori Cheese Sandwich", desc: "", price: 140 },
+                { id: genId("sd"), name: "Paneer & Cheese Sandwich", desc: "", price: 160 },
+                { id: genId("sd"), name: "Corn & Veg Cheese Sandwich", desc: "", price: 160 },
+                { id: genId("sd"), name: "Bombay Sandwich (New)", desc: "", price: 160 }
+            ]
+        },
+        {
+            category: "🥖 GARLIC BREAD",
+            items: [
+                { id: genId("gb"), name: "Cheese Garlic Bread", desc: "", price: 130 },
+                { id: genId("gb"), name: "Vegetable Cheese Bread", desc: "", price: 150 },
+                { id: genId("gb"), name: "Tandoori Garlic Bread", desc: "", price: 150 },
+                { id: genId("gb"), name: "Chilli Cheese Bread", desc: "", price: 180 },
+                { id: genId("gb"), name: "Sweet Corn & Cheese Bread", desc: "", price: 180 }
+            ]
+        },
+        {
+            category: "🍕 PIZZA (6\"/8\")",
+            items: [
+                { id: genId("pz"), name: "Margherita Pizza - 6\"", desc: "", price: 100 }, { id: genId("pz"), name: "Margherita Pizza - 8\"", desc: "", price: 150 },
+                { id: genId("pz"), name: "Tomato Cheese Pizza - 6\"", desc: "", price: 120 }, { id: genId("pz"), name: "Tomato Cheese Pizza - 8\"", desc: "", price: 190 },
+                { id: genId("pz"), name: "Golden Corn Cheese Pizza - 6\"", desc: "", price: 120 }, { id: genId("pz"), name: "Golden Corn Cheese Pizza - 8\"", desc: "", price: 190 },
+                { id: genId("pz"), name: "Capsicum & Cheese Pizza - 6\"", desc: "", price: 120 }, { id: genId("pz"), name: "Capsicum & Cheese Pizza - 8\"", desc: "", price: 190 },
+                { id: genId("pz"), name: "Onion Cheese Pizza - 6\"", desc: "", price: 130 }, { id: genId("pz"), name: "Onion Cheese Pizza - 8\"", desc: "", price: 200 },
+                { id: genId("pz"), name: "Mushroom Cheese Pizza - 6\"", desc: "", price: 130 }, { id: genId("pz"), name: "Mushroom Cheese Pizza - 8\"", desc: "", price: 200 },
+                { id: genId("pz"), name: "Pepper Paneer Cheese Pizza - 6\"", desc: "", price: 140 }, { id: genId("pz"), name: "Pepper Paneer Cheese Pizza - 8\"", desc: "", price: 210 },
+                { id: genId("pz"), name: "Chilli Garlic Cheese Pizza - 6\"", desc: "", price: 140 }, { id: genId("pz"), name: "Chilli Garlic Cheese Pizza - 8\"", desc: "", price: 210 },
+                { id: genId("pz"), name: "Tandoori Paneer Cheese Pizza - 6\"", desc: "", price: 140 }, { id: genId("pz"), name: "Tandoori Paneer Cheese Pizza - 8\"", desc: "", price: 230 },
+                { id: genId("pz"), name: "Farm Fresh Cheese Pizza - 6\"", desc: "", price: 140 }, { id: genId("pz"), name: "Farm Fresh Cheese Pizza - 8\"", desc: "", price: 230 },
+                { id: genId("pz"), name: "Cheese Burst Pizza - 6\"", desc: "", price: 150 }, { id: genId("pz"), name: "Cheese Burst Pizza - 8\"", desc: "", price: 250 },
+                { id: genId("pz"), name: "Tandoori Paneer Veg Pizza - 6\"", desc: "", price: 150 }, { id: genId("pz"), name: "Tandoori Paneer Veg Pizza - 8\"", desc: "", price: 250 }
+            ]
+        },
+        {
+            category: "🍝 PASTA",
+            items: [
+                { id: genId("ps"), name: "Red Sauce Pasta (Half)", desc: "", price: 130 }, { id: genId("ps"), name: "Red Sauce Pasta (Full)", desc: "", price: 170 },
+                { id: genId("ps"), name: "White Sauce Pasta (Half)", desc: "", price: 140 }, { id: genId("ps"), name: "White Sauce Pasta (Full)", desc: "", price: 190 },
+                { id: genId("ps"), name: "Mix Sauce Pasta (Half)", desc: "", price: 150 }, { id: genId("ps"), name: "Mix Sauce Pasta (Full)", desc: "", price: 210 },
+                { id: genId("ps"), name: "Tandoori Pasta (Half)", desc: "", price: 160 }, { id: genId("ps"), name: "Tandoori Pasta (Full)", desc: "", price: 230 }
+            ]
+        },
+        {
+            category: "🥢 INDO-CHINESE",
+            items: [
+                { id: genId("ic"), name: "Dry Manchurian (Half)", desc: "", price: 100 }, { id: genId("ic"), name: "Dry Manchurian (Full)", desc: "", price: 160 },
+                { id: genId("ic"), name: "Gravy Manchurian (Half)", desc: "", price: 110 }, { id: genId("ic"), name: "Gravy Manchurian (Full)", desc: "", price: 170 },
+                { id: genId("ic"), name: "Soya Chilli Dry (Half)", desc: "", price: 100 }, { id: genId("ic"), name: "Soya Chilli Dry (Full)", desc: "", price: 160 },
+                { id: genId("ic"), name: "Soya Chilli Gravy (Half)", desc: "", price: 110 }, { id: genId("ic"), name: "Soya Chilli Gravy (Full)", desc: "", price: 170 },
+                { id: genId("ic"), name: "Crispy Vegetable Mix (Half)", desc: "", price: 130 }, { id: genId("ic"), name: "Crispy Vegetable Mix (Full)", desc: "", price: 210 },
+                { id: genId("ic"), name: "Chilli Paneer Dry (Half)", desc: "", price: 150 }, { id: genId("ic"), name: "Chilli Paneer Dry (Full)", desc: "", price: 250 },
+                { id: genId("ic"), name: "Chilli Paneer Gravy (Half)", desc: "", price: 170 }, { id: genId("ic"), name: "Chilli Paneer Gravy (Full)", desc: "", price: 290 },
+                { id: genId("ic"), name: "Paneer HR26 Chilli (Half)", desc: "", price: 190 }, { id: genId("ic"), name: "Paneer HR26 Chilli (Full)", desc: "", price: 330 },
+                { id: genId("ic"), name: "Chilli Mushroom Dry (New) (Half)", desc: "", price: 180 }, { id: genId("ic"), name: "Chilli Mushroom Dry (New) (Full)", desc: "", price: 280 },
+                { id: genId("ic"), name: "Chilli Mushroom Gravy (New) (Half)", desc: "", price: 200 }, { id: genId("ic"), name: "Chilli Mushroom Gravy (New) (Full)", desc: "", price: 300 }
+            ]
+        },
+        {
+            category: "🍜 NOODLES",
+            items: [
+                { id: genId("nd"), name: "Vegetable Chowmein (Half)", desc: "", price: 80 }, { id: genId("nd"), name: "Vegetable Chowmein (Full)", desc: "", price: 120 },
+                { id: genId("nd"), name: "Chilli Garlic Chowmein (Half)", desc: "", price: 90 }, { id: genId("nd"), name: "Chilli Garlic Chowmein (Full)", desc: "", price: 140 },
+                { id: genId("nd"), name: "Vegetable Singapuri Chowmein (Half)", desc: "", price: 100 }, { id: genId("nd"), name: "Vegetable Singapuri Chowmein (Full)", desc: "", price: 160 },
+                { id: genId("nd"), name: "Hakka Noodles (Half)", desc: "", price: 110 }, { id: genId("nd"), name: "Hakka Noodles (Full)", desc: "", price: 180 }
+            ]
+        },
+        {
+            category: "🌯 WRAPS",
+            items: [
+                { id: genId("wr"), name: "Veg Wrap", desc: "", price: 100 },
+                { id: genId("wr"), name: "Mixed Veggie Wrap", desc: "", price: 110 },
+                { id: genId("wr"), name: "Cheesy Veg Wrap", desc: "", price: 130 },
+                { id: genId("wr"), name: "Spicy Schezwan Wrap", desc: "", price: 120 },
+                { id: genId("wr"), name: "Paneer Wrap", desc: "", price: 130 },
+                { id: genId("wr"), name: "Mushroom & Cheese Wrap", desc: "", price: 150 },
+                { id: genId("wr"), name: "Tandoori Paneer Wrap", desc: "", price: 140 }
+            ]
+        },
+        {
+            category: "🍚 FRIED RICE",
+            items: [
+                { id: genId("fr"), name: "Veg Fried Rice (Half)", desc: "", price: 95 }, { id: genId("fr"), name: "Veg Fried Rice (Full)", desc: "", price: 155 },
+                { id: genId("fr"), name: "Schezwan Fried Rice (Half)", desc: "", price: 105 }, { id: genId("fr"), name: "Schezwan Fried Rice (Full)", desc: "", price: 175 },
+                { id: genId("fr"), name: "Veg Paneer Fried Rice (Half)", desc: "", price: 115 }, { id: genId("fr"), name: "Veg Paneer Fried Rice (Full)", desc: "", price: 185 }
+            ]
+        },
+        {
+            category: "🍜 MAGGI",
+            items: [
+                { id: genId("mg"), name: "Masala Maggi", desc: "", price: 75 },
+                { id: genId("mg"), name: "Veg Maggi", desc: "", price: 75 },
+                { id: genId("mg"), name: "Veg Cheese Maggi", desc: "", price: 105 },
+                { id: genId("mg"), name: "Cheese Maggi", desc: "", price: 105 },
+                { id: genId("mg"), name: "Mushroom Maggi", desc: "", price: 105 },
+                { id: genId("mg"), name: "Paneer Cheese Maggi", desc: "", price: 125 },
+                { id: genId("mg"), name: "Corn & Cheese Maggi", desc: "", price: 125 }
+            ]
+        },
+        {
+            category: "🍟 CHILLI POTATO & FRIES",
+            items: [
+                { id: genId("cf"), name: "Chowmein Roll", desc: "", price: 70 },
+                { id: genId("cf"), name: "Spring Roll (Half)", desc: "", price: 70 }, { id: genId("cf"), name: "Spring Roll (Full)", desc: "", price: 120 },
+                { id: genId("cf"), name: "French Fries (Half)", desc: "", price: 85 }, { id: genId("cf"), name: "French Fries (Full)", desc: "", price: 125 },
+                { id: genId("cf"), name: "Peri Peri Fries (Half)", desc: "", price: 90 }, { id: genId("cf"), name: "Peri Peri Fries (Full)", desc: "", price: 145 },
+                { id: genId("cf"), name: "Chilli Potato (Half)", desc: "", price: 95 }, { id: genId("cf"), name: "Chilli Potato (Full)", desc: "", price: 155 },
+                { id: genId("cf"), name: "Paneer Roll", desc: "", price: 110 },
+                { id: genId("cf"), name: "Honey Chilli Potato (Half)", desc: "", price: 105 }, { id: genId("cf"), name: "Honey Chilli Potato (Full)", desc: "", price: 175 },
+                { id: genId("cf"), name: "Baked Nachos (Half)", desc: "", price: 120 }, { id: genId("cf"), name: "Baked Nachos (Full)", desc: "", price: 210 },
+                { id: genId("cf"), name: "Cheese Loaded Fries (Half)", desc: "", price: 165 }, { id: genId("cf"), name: "Cheese Loaded Fries (Full)", desc: "", price: 210 }
+            ]
+        },
+        {
+            category: "🥣 SOUP",
+            items: [
+                { id: genId("sp"), name: "Tomato Soup", desc: "", price: 90 },
+                { id: genId("sp"), name: "Hot & Sour Soup", desc: "", price: 90 },
+                { id: genId("sp"), name: "Vegetable Soup", desc: "", price: 90 }
+            ]
+        },
+        {
+            category: "🥗 DIET SPECIAL & SALADS",
+            items: [
+                { id: genId("dt"), name: "Nachos Salad (Half)", desc: "", price: 90 }, { id: genId("dt"), name: "Nachos Salad (Full)", desc: "", price: 150 },
+                { id: genId("dt"), name: "Crispy Corn (Half)", desc: "", price: 140 }, { id: genId("dt"), name: "Crispy Corn (Full)", desc: "", price: 240 },
+                { id: genId("dt"), name: "Pepper Salad (Half)", desc: "", price: 140 }, { id: genId("dt"), name: "Pepper Salad (Full)", desc: "", price: 200 },
+                { id: genId("dt"), name: "Paneer Salad (Half)", desc: "", price: 160 }, { id: genId("dt"), name: "Paneer Salad (Full)", desc: "", price: 280 },
+                { id: genId("dt"), name: "Diet Pasta (White / Mixed) (Half)", desc: "", price: 165 }, { id: genId("dt"), name: "Diet Pasta (White / Mixed) (Full)", desc: "", price: 265 },
+                { id: genId("dt"), name: "Vegetable Diet (Half)", desc: "", price: 170 }, { id: genId("dt"), name: "Vegetable Diet (Full)", desc: "", price: 310 },
+                { id: genId("dt"), name: "Corn Salad (Half)", desc: "", price: 170 }, { id: genId("dt"), name: "Corn Salad (Full)", desc: "", price: 310 },
+                { id: genId("dt"), name: "Diet Sandwich (New)", desc: "", price: 180 }
+            ]
+        },
+        {
+            category: "🍲 MASALA OATS",
+            items: [
+                { id: genId("mo"), name: "Classic Masala Oats", desc: "", price: 80 },
+                { id: genId("mo"), name: "Veggie Delight Oats", desc: "", price: 90 },
+                { id: genId("mo"), name: "Cheesy Masala Oats", desc: "", price: 90 },
+                { id: genId("mo"), name: "Tandoori Masala Oats", desc: "", price: 105 },
+                { id: genId("mo"), name: "Paneer Masala Oats", desc: "", price: 120 }
+            ]
+        },
+        {
+            category: "🥤 SHAKES",
+            items: [
+                { id: genId("sh"), name: "Vanilla Caramel Shake", desc: "", price: 100 },
+                { id: genId("sh"), name: "Strawberry Shake", desc: "", price: 100 },
+                { id: genId("sh"), name: "Choco Chip Shake", desc: "", price: 100 },
+                { id: genId("sh"), name: "Butterscotch Shake", desc: "", price: 100 },
+                { id: genId("sh"), name: "Chocolate Shake", desc: "", price: 100 },
+                { id: genId("sh"), name: "Green Apple Shake", desc: "", price: 100 },
+                { id: genId("sh"), name: "Black Currant Shake", desc: "", price: 100 },
+                { id: genId("sh"), name: "Oreo Shake", desc: "", price: 110 },
+                { id: genId("sh"), name: "Kit Kat Shake", desc: "", price: 110 }
+            ]
+        },
+        {
+            category: "🍹 MOJITO",
+            items: [
+                { id: genId("mj"), name: "Virgin Mojito", desc: "", price: 70 },
+                { id: genId("mj"), name: "Lemon Soda", desc: "", price: 70 },
+                { id: genId("mj"), name: "Blue Curacao", desc: "", price: 70 },
+                { id: genId("mj"), name: "Green Mint", desc: "", price: 70 },
+                { id: genId("mj"), name: "Alphonso Mango", desc: "", price: 70 },
+                { id: genId("mj"), name: "Black Currant", desc: "", price: 70 },
+                { id: genId("mj"), name: "Strawberry", desc: "", price: 70 },
+                { id: genId("mj"), name: "Watermelon Mojito", desc: "", price: 80 }
+            ]
+        },
+        {
+            category: "🧋 COLD COFFEE",
+            items: [
+                { id: genId("cc"), name: "Cold Coffee (Normal)", desc: "", price: 50 },
+                { id: genId("cc"), name: "Special Cold Coffee", desc: "", price: 90 },
+                { id: genId("cc"), name: "French Vanilla Cold Coffee", desc: "", price: 90 },
+                { id: genId("cc"), name: "Hazelnut Cold Coffee", desc: "", price: 90 },
+                { id: genId("cc"), name: "Original Cold Coffee", desc: "", price: 90 },
+                { id: genId("cc"), name: "Filter Cold Kaapi", desc: "", price: 90 }
+            ]
+        },
+        {
+            category: "☕ HOT COFFEE",
+            items: [
+                { id: genId("hc"), name: "Regular Coffee", desc: "", price: 60 },
+                { id: genId("hc"), name: "French Vanilla Coffee", desc: "", price: 70 },
+                { id: genId("hc"), name: "Hazelnut Coffee", desc: "", price: 70 },
+                { id: genId("hc"), name: "Original Coffee", desc: "", price: 80 },
+                { id: genId("hc"), name: "Filter Kaapi", desc: "", price: 80 } 
+            ]
+        },
+        {
+            category: "🥤 SOFT DRINKS",
+            items: [
+                { id: genId("sd"), name: "Coke Bottle", desc: "", price: 60 },
+                { id: genId("sd"), name: "Soft Drink (Small)", desc: "", price: 20 },
+                { id: genId("sd"), name: "Water Bottle", desc: "", price: 20 }
+            ]
+        }
+    ];
+
+    let menuData = JSON.parse(localStorage.getItem('eatFreakMenu_v4')) || defaultMenuData;
+
+    const fixedTables = ["Table 1", "Table 2", "Table 3", "Table 4", "Table 5", "Table 6"];
+    
+    let dynamicTables = JSON.parse(localStorage.getItem('eatFreakDynamicTables')) || []; 
+    let currentTable = localStorage.getItem('eatFreakCurrentTable') || "Table 1"; 
+    
+    let savedCarts = JSON.parse(localStorage.getItem('eatFreakCarts'));
+    let carts = savedCarts || {};
+    
+    if (!savedCarts) {
+        fixedTables.forEach(t => carts[t] = {});
+    }
+    
+    let allItemsArray = []; 
+    menuData.forEach(cat => {
+        cat.items.forEach(item => {
+            allItemsArray.push(item);
+        });
+    });
+
+    let activeOrders = JSON.parse(localStorage.getItem('eatFreakActiveOrders')) || [];
+    let isMenuLocked = false;
+
+    function saveState() {
+        localStorage.setItem('eatFreakCarts', JSON.stringify(carts));
+        localStorage.setItem('eatFreakDynamicTables', JSON.stringify(dynamicTables));
+        localStorage.setItem('eatFreakCurrentTable', currentTable);
+    }
+
+    function getShortCatDetails(fullName) {
+        if(fullName.includes("COMBOS")) return {e: "🍱", t: "Combos"};
+        if(fullName.includes("BURGERS")) return {e: "🍔", t: "Burgers"};
+        if(fullName.includes("SANDWICH")) return {e: "🥪", t: "Sandwich"};
+        if(fullName.includes("GARLIC BREAD")) return {e: "🥖", t: "G. Bread"};
+        if(fullName.includes("PIZZA")) return {e: "🍕", t: "Pizza"};
+        if(fullName.includes("PASTA")) return {e: "🍝", t: "Pasta"};
+        if(fullName.includes("CHINESE")) return {e: "🥢", t: "Chinese"};
+        if(fullName.includes("NOODLES")) return {e: "🍜", t: "Noodles"};
+        if(fullName.includes("WRAPS")) return {e: "🌯", t: "Wraps"};
+        if(fullName.includes("FRIED RICE")) return {e: "🍚", t: "Rice"};
+        if(fullName.includes("MAGGI")) return {e: "🍜", t: "Maggi"};
+        if(fullName.includes("FRIES") || fullName.includes("POTATO")) return {e: "🍟", t: "Fries"};
+        if(fullName.includes("SOUP")) return {e: "🥣", t: "Soup"};
+        if(fullName.includes("SALADS")) return {e: "🥗", t: "Salads"};
+        if(fullName.includes("OATS")) return {e: "🍲", t: "Oats"};
+        if(fullName.includes("SHAKES")) return {e: "🥤", t: "Shakes"};
+        if(fullName.includes("MOJITO")) return {e: "🍹", t: "Mojito"};
+        if(fullName.includes("COLD COFFEE")) return {e: "🧋", t: "C. Coffee"};
+        if(fullName.includes("HOT COFFEE")) return {e: "☕", t: "H. Coffee"};
+        if(fullName.includes("SOFT DRINKS")) return {e: "🥤", t: "Drinks"};
+        return {e: "🍽️", t: "Other"};
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        renderTableTracker();
+        renderCategoryChips(); 
+        renderMenu();
+        setupSearch();
+    });
+
+    // --- LOCK MENU FUNCTION ---
+    function toggleMenuLock() {
+        isMenuLocked = !isMenuLocked;
+        const btn = document.getElementById('lockBtn');
+        const menu = document.getElementById('menuContainer');
+        const sidebar = document.getElementById('categoryChips');
+        const tracker = document.getElementById('tableTracker');
+        const summary = document.querySelector('.order-summary');
+
+        if(isMenuLocked) {
+            btn.innerHTML = '🔒';
+            btn.style.background = 'var(--primary-color)';
+            menu.style.pointerEvents = 'none'; menu.style.opacity = '0.5';
+            sidebar.style.pointerEvents = 'none'; sidebar.style.opacity = '0.5';
+            tracker.style.pointerEvents = 'none'; tracker.style.opacity = '0.5';
+            summary.style.pointerEvents = 'none'; summary.style.opacity = '0.5';
+            showToast("Screen Locked! Tap 🔒 to unlock.");
+        } else {
+            btn.innerHTML = '🔓';
+            btn.style.background = '#457b9d';
+            menu.style.pointerEvents = 'auto'; menu.style.opacity = '1';
+            sidebar.style.pointerEvents = 'auto'; sidebar.style.opacity = '1';
+            tracker.style.pointerEvents = 'auto'; tracker.style.opacity = '1';
+            summary.style.pointerEvents = 'auto'; summary.style.opacity = '1';
+            showToast("Screen Unlocked.");
+        }
+    }
+
+    function toggleFullScreen() {
+        const doc = window.document;
+        const docEl = doc.documentElement;
+        const requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
+        const cancelFullScreen = doc.exitFullscreen || doc.mozCancelFullScreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+
+        if(!doc.fullscreenElement && !doc.mozFullScreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
+            if (requestFullScreen) { 
+                requestFullScreen.call(docEl).catch(err => { 
+                    showToast(`Error enabling full-screen mode: ${err.message}`); 
+                }); 
+            }
+        } else {
+            if (cancelFullScreen) { cancelFullScreen.call(doc); }
+        }
+    }
+
+    function renderCategoryChips() {
+        const container = document.getElementById("categoryChips");
+        container.innerHTML = "";
+        menuData.forEach((cat, index) => {
+            const details = getShortCatDetails(cat.category);
+            const chip = document.createElement("div");
+            chip.className = "cat-chip";
+            chip.onclick = () => scrollToCat(index);
+            chip.innerHTML = `
+                <div class="cat-chip-emoji">${details.e}</div>
+                <div class="cat-chip-text">${details.t}</div>
+            `; 
+            container.appendChild(chip);
+        });
+    }
+
+    function addNewTakeaway() {
+        let name = prompt("Enter Customer Name for Takeaway:");
+        if (!name || name.trim() === "") return;
+        
+        let tName = "Takeaway: " + name.trim();
+        
+        if (!carts[tName]) {
+            carts[tName] = {};
+            dynamicTables.push(tName);
+        }
+        
+        saveState();
+        switchTable(tName);
+    }
+
+    function renderTableTracker() {
+        const tracker = document.getElementById("tableTracker");
+        tracker.innerHTML = "";
+        
+        const addBtn = document.createElement("div");
+        addBtn.className = "table-btn";
+        addBtn.style.backgroundColor = "var(--accent-color)";
+        addBtn.style.borderColor = "var(--accent-color)";
+        addBtn.innerHTML = `➕ New Takeaway`;
+        addBtn.onclick = addNewTakeaway;
+        tracker.appendChild(addBtn);
+
+        let allDisplayTables = [...dynamicTables, ...fixedTables];
+        
+        allDisplayTables.forEach(t => {
+            const tableCart = carts[t] || {};
+            const itemIds = Object.keys(tableCart);
+            let tableTotal = 0;
+            
+            if(itemIds.length > 0) {
+                allItemsArray.forEach(item => {
+                    if(tableCart[item.id]) {
+                        tableTotal += tableCart[item.id] * item.price;
+                    }
+                });
+            }
+            
+            const btn = document.createElement("div");
+            btn.className = `table-btn ${t === currentTable ? 'active' : ''} ${tableTotal > 0 ? 'has-items' : ''}`;
+            btn.onclick = () => switchTable(t);
+            
+            btn.innerHTML = `${t} ${tableTotal > 0 ? `<span class="table-badge">₹${tableTotal}</span>` : ''}`;
+            tracker.appendChild(btn);
+        });
+    }
+
+    function switchTable(tableName) {
+        currentTable = tableName;
+        saveState();
+        
+        document.getElementById("cartTableLabel").innerText = "Sending order for: " + currentTable;
+        renderTableTracker();
+        renderMenu();
+        updateOrderTotal();
+        if (document.getElementById('cartModal').style.display === "block") {
+            renderCartModal();
+        }
+    }
+
+    function renderMenu(filteredData = menuData) {
+        const container = document.getElementById("menuContainer");
+        container.innerHTML = ""; 
+        
+        let orderCart = carts[currentTable] || {};
+
+        filteredData.forEach((cat, index) => {
+            const catSection = document.createElement("section");
+            catSection.className = "category";
+            catSection.id = "cat-" + index; 
+            catSection.innerHTML = `<h2 class="category-header">${cat.category}</h2>`;
+
+            const isCombo = cat.category === "🍱 FREAKY COMBOS";
+            const itemListDiv = document.createElement("div");
+            itemListDiv.className = "item-list"; 
+
+            cat.items.forEach(item => {
+                const currentQty = orderCart[item.id] || 0;
+                const itemCard = document.createElement("div");
+                itemCard.id = `card-${item.id}`;
+
+                itemCard.onclick = () => changeQuantity(item.id, 1);
+                
+                let badgeHtml = currentQty > 0 ? `<div class="tap-qty-badge" id="badge-${item.id}">${currentQty}</div>` : '';
+
+                if (isCombo) {
+                    itemCard.className = "combo-card";
+                    if (currentQty > 0) itemCard.classList.add("selected");
+
+                    itemCard.innerHTML = `
+                        ${badgeHtml}
+                        <div class="combo-card-title">${item.name}</div>
+                        <div class="combo-card-price">₹${item.price}</div>
+                    `;
+                } else {
+                    itemCard.className = "item-card";
+                    if (currentQty > 0) itemCard.classList.add("selected");
+                    let categoryEmoji = getShortCatDetails(cat.category).e;
+
+                    itemCard.innerHTML = `
+                        ${badgeHtml}
+                        <div class="item-icon-large">${categoryEmoji}</div>
+                        <div class="item-details">
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-bottom-row">
+                                <div class="item-price">₹${item.price}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                itemListDiv.appendChild(itemCard);
+            });
+
+            catSection.appendChild(itemListDiv);
+            container.appendChild(catSection);
+        });
+    }
+
+    window.scrollToCat = function(categoryIndex) {
+        const el = document.getElementById('cat-' + categoryIndex);
+        if(el) { el.scrollIntoView({ behavior: 'smooth' }); }
+    };
+
+    function setupSearch() {
+        const searchInput = document.getElementById("searchInput");
+        searchInput.addEventListener("input", (e) => {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            if (searchTerm === "admin") { showAdminDashboard(); return; }
+            if (searchTerm === "") { renderMenu(menuData); return; }
+            const filteredMenu = menuData.map(cat => {
+                return { ...cat, items: cat.items.filter(item => item.name.toLowerCase().includes(searchTerm)) };
+            }).filter(cat => cat.items.length > 0); 
+            renderMenu(filteredMenu);
+        });
+    }
+
+    function changeQuantity(itemId, change) {
+        let orderCart = carts[currentTable]; 
+        const currentQty = orderCart[itemId] || 0;
+        let newQty = currentQty + change;
+        if (newQty < 0) newQty = 0; 
+
+        if (newQty === 0) {
+            delete orderCart[itemId]; 
+        } else {
+            orderCart[itemId] = newQty; 
+        }
+
+        saveState();
+
+        updateItemDisplay(itemId, newQty);
+        updateOrderTotal();
+        renderTableTracker(); 
+
+        if (document.getElementById('cartModal').style.display === "block") {
+            renderCartModal();
+        }
+    }
+
+    function updateItemDisplay(itemId, qty) {
+        const itemCard = document.getElementById(`card-${itemId}`);
+        if (itemCard) {
+            if (qty > 0) {
+                itemCard.classList.add("selected");
+                let badge = document.getElementById(`badge-${itemId}`);
+                if (!badge) {
+                    badge = document.createElement('div');
+                    badge.className = 'tap-qty-badge';
+                    badge.id = `badge-${itemId}`;
+                    itemCard.appendChild(badge);
+                }
+                badge.innerText = qty;
+            } else {
+                itemCard.classList.remove("selected");
+                let badge = document.getElementById(`badge-${itemId}`);
+                if (badge) badge.remove();
+            }
+        }
+    }
+
+    function updateOrderTotal() {
+        let total = 0;
+        let orderCart = carts[currentTable];
+        allItemsArray.forEach(item => {
+            const qty = orderCart[item.id] || 0;
+            if (qty > 0) total += item.price * qty;
+        });
+        document.getElementById("totalAmount").innerText = `₹${total}`;
+    }
+
+    function openCart() {
+        if (Object.keys(carts[currentTable]).length === 0) {
+            showToast(`The cart for ${currentTable} is empty! Add some items first.`);
+            return;
+        }
+        renderCartModal();
+        document.getElementById('cartModal').style.display = "block";
+    }
+
+    function closeCart() {
+        document.getElementById('cartModal').style.display = "none";
+        document.getElementById("customerPhone").value = ""; 
+    }
+
+    function renderCartModal() {
+        const cartList = document.getElementById('cartItemsList');
+        cartList.innerHTML = ""; 
+        let total = 0;
+        let orderCart = carts[currentTable];
+
+        allItemsArray.forEach(item => {
+            const qty = orderCart[item.id] || 0;
+            if (qty > 0) {
+                total += item.price * qty;
+                cartList.innerHTML += `
+                    <div class="cart-item">
+                        <div style="flex-grow: 1; padding-right: 10px;">
+                            <div class="cart-item-name">${item.name}</div>
+                            <div class="cart-item-calc">₹${item.price} x ${qty} = <b style="color:var(--text-main)">₹${item.price * qty}</b></div>
+                        </div>
+                        <div class="item-controls" style="background:transparent; width: auto; justify-content: flex-end;">
+                            <button class="btn-qty btn-minus" style="border:1px solid #E5E5E5" onclick="changeQuantity('${item.id}', -1)">-</button>
+                            <span class="qty-display">${qty}</span>
+                            <button class="btn-qty btn-plus" style="border:1px solid #E5E5E5" onclick="changeQuantity('${item.id}', 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+
+        document.getElementById("modalTotalAmount").innerText = `₹${total}`;
+        if (total === 0) closeCart();
+    }
+
+    function showLedger() {
+        const container = document.getElementById("menuContainer");
+        let salesHistory = JSON.parse(localStorage.getItem('eatFreakSales')) || [];
+        
+        let pendingOrders = salesHistory.filter(o => o.paymentStatus === 'Pay Later');
+
+        let html = `<div style="padding:20px; background:var(--card-bg); border-radius:var(--radius-lg); box-shadow:var(--shadow-soft); margin-top:20px; margin-bottom:20px;">
+            <h2 style="color:#fca311; margin-top:0; font-size:1.5rem;">📒 Pending Dues (Khata)</h2>
+            <div style="max-height:65vh; overflow-y:auto; padding-right:5px;" id="ledgerList">`;
+
+        if (pendingOrders.length === 0) {
+            html += `<p style="text-align:center; color:var(--text-muted); font-weight:600; margin-top:30px;">All accounts cleared! No pending dues.</p>`;
+        } else {
+            [...pendingOrders].reverse().forEach((order) => {
+                let reminderText = encodeURIComponent(`Hi! This is an automated reminder from Eat Freak - Cafe & Bites. You have a pending payment of ₹${order.amount} for your order on ${order.date}. Please pay at your earliest convenience. Thank you!`);
+                let waLink = `https://wa.me/91${order.phone}?text=${reminderText}`;
+
+                html += `
+                <div style="background:#F8F9FA; padding:15px; border-radius:12px; margin-bottom:15px; border: 1px solid #eee;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                        <div>
+                            <h3 style="margin:0; font-size:1.1rem; color:var(--text-main);">${order.table}</h3>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">${order.date} • ${order.time}</span>
+                            ${order.phone ? `<div style="font-size:0.85rem; color:var(--primary-color); font-weight:700; margin-top:4px;">📞 ${order.phone}</div>` : ''}
+                        </div>
+                        <div style="text-align:right;">
+                            <strong style="color:var(--text-main); display:block; font-size:1.1rem; margin-bottom:4px;">₹${order.amount}</strong>
+                            <span style="background:#fca311; color:#000; padding:4px 8px; border-radius:8px; font-size:0.65rem; font-weight:700;">${order.paymentStatus}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; border-top: 1px dashed #ccc; padding-top:12px;">
+                        ${order.phone ? `<button onclick="window.open('${waLink}', '_blank')" style="flex:1; background:#25D366; color:white; border:none; padding:10px; border-radius:8px; font-weight:600; cursor:pointer;">WhatsApp 💬</button>` : `<div style="flex:1;"></div>`}
+                        <button onclick="markLedgerPaid('${order.id}')" style="flex:1; background:var(--success-color); color:white; border:none; padding:10px; border-radius:8px; font-weight:600; cursor:pointer;">Mark Paid ✅</button>
+                    </div>
+                </div>`;
+            });
+        }
+
+        html += `</div>
+            <button onclick="returnToMenu()" style="margin-top:20px; background:transparent; border:2px solid var(--primary-color); color:var(--primary-color); padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">Back to Menu</button>
+        </div>`;
+
+        container.innerHTML = html;
+        document.querySelector('.order-summary').style.display = 'none';
+        document.querySelector('.visual-top-container').style.display = 'none';
+    }
+
+    function showActiveOrders() {
+        const container = document.getElementById("menuContainer");
+        let html = `<div style="padding:20px; background:var(--card-bg); border-radius:var(--radius-lg); box-shadow:var(--shadow-soft); margin-top:20px; margin-bottom:20px;">
+            <h2 style="color:var(--primary-color); margin-top:0; font-size:1.5rem;">🍳 Active Orders</h2>
+            <div style="max-height:65vh; overflow-y:auto; padding-right:5px;" id="activeOrdersList">`;
+
+        if (activeOrders.length === 0) {
+            html += `<p style="text-align:center; color:var(--text-muted); font-weight:600; margin-top:30px;">No active orders in the kitchen.</p>`;
+        } else {
+            [...activeOrders].reverse().forEach((order) => {
+                let isPaid = order.paymentStatus === 'Paid in Advance' || order.paymentStatus === 'Paid';
+                let isPayLater = order.paymentStatus === 'Pay Later';
+                
+                let payBadgeColor = isPaid ? 'var(--success-color)' : (isPayLater ? '#fca311' : 'var(--primary-color)');
+                let badgeText = order.paymentStatus;
+                let textCol = isPayLater ? '#000' : '#fff';
+
+                let itemsHtml = order.items.map(i => `<div style="font-size:0.85rem; color:var(--text-main); margin-bottom:3px;">▪️ ${i.qty}x ${i.name}</div>`).join('');
+
+                html += `
+                <div style="background:#F8F9FA; padding:15px; border-radius:12px; margin-bottom:15px; border: 1px solid #eee;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                        <div>
+                            <h3 style="margin:0; font-size:1.1rem; color:var(--text-main);">${order.table}</h3>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">${order.time}</span>
+                        </div>
+                        <div style="text-align:right;">
+                            <strong style="color:var(--text-main); display:block; font-size:1.1rem; margin-bottom:4px;">₹${order.total}</strong>
+                            <span style="background:${payBadgeColor}; color:${textCol}; padding:4px 8px; border-radius:8px; font-size:0.65rem; font-weight:700;">${badgeText}</span>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:15px; padding: 10px; background: #FFF; border-radius: 8px;">
+                        ${itemsHtml}
+                    </div>
+                    <div style="display:flex; gap:10px; border-top: 1px dashed #ccc; padding-top:12px;">
+                        <button onclick="editActiveOrder('${order.id}')" style="flex:1; background:#fca311; color:#000; border:none; padding:10px; border-radius:8px; font-weight:600; cursor:pointer;">Edit ✏️</button>
+                        
+                        <button onclick="updateOrderStatus('${order.id}')" style="flex:1; background:var(--dark-blue-bg); color:white; border:none; padding:10px; border-radius:8px; font-weight:600; cursor:pointer;">
+                            ${order.kitchenStatus === 'Preparing 🍳' ? 'Ready 🛎️' : 'Done ✅'}
+                        </button>
+                        
+                        ${(!isPaid && !isPayLater) ? `<button onclick="markOrderPaid('${order.id}')" style="flex:1; background:var(--success-color); color:white; border:none; padding:10px; border-radius:8px; font-weight:600; cursor:pointer;">Paid 💵</button>` : ''}
+                    </div>
+                </div>`;
+            });
+        }
+
+        html += `</div>
+            <button onclick="returnToMenu()" style="margin-top:20px; background:transparent; border:2px solid var(--primary-color); color:var(--primary-color); padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">Back to Menu</button>
+        </div>`;
+
+        container.innerHTML = html;
+        document.querySelector('.order-summary').style.display = 'none';
+        document.querySelector('.visual-top-container').style.display = 'none';
+    }
+
+    // --- NEW: EDIT KITCHEN ORDER FUNCTION ---
+    function editActiveOrder(orderId) {
+        if(confirm("Move this order back to the menu for editing? (It will be removed from the kitchen until sent again)")) {
+            let orderIndex = activeOrders.findIndex(o => o.id === orderId);
+            if(orderIndex > -1) {
+                let orderToEdit = activeOrders[orderIndex];
+                let tName = orderToEdit.table;
+
+                // 1. Re-add Takeaway tab if it was removed
+                if (!fixedTables.includes(tName) && !dynamicTables.includes(tName)) {
+                    dynamicTables.push(tName);
+                }
+
+                // 2. Dump items back into the cart
+                carts[tName] = {};
+                orderToEdit.items.forEach(item => {
+                    // Match by ID or Name to find the original item
+                    let originalItem = allItemsArray.find(i => i.id === item.id || i.name === item.name);
+                    if(originalItem) {
+                        carts[tName][originalItem.id] = item.qty;
+                    }
+                });
+
+                // 3. Switch to this table
+                currentTable = tName;
+
+                // 4. Remove from Kitchen Active Orders
+                activeOrders.splice(orderIndex, 1);
+                localStorage.setItem('eatFreakActiveOrders', JSON.stringify(activeOrders));
+
+                // 5. Remove from Sales History (to prevent duplicates when re-sent)
+                let salesHistory = JSON.parse(localStorage.getItem('eatFreakSales')) || [];
+                let historyIndex = salesHistory.findIndex(o => o.id === orderId);
+                if(historyIndex > -1) {
+                    salesHistory.splice(historyIndex, 1);
+                    localStorage.setItem('eatFreakSales', JSON.stringify(salesHistory));
+                }
+
+                saveState();
+                showToast(`Order ${tName} is ready to edit.`);
+                returnToMenu();
+            }
+        }
+    }
+
+    function updateOrderStatus(orderId) {
+        let orderIndex = activeOrders.findIndex(o => o.id === orderId);
+        if(orderIndex > -1) {
+            if(activeOrders[orderIndex].kitchenStatus === 'Preparing 🍳') {
+                activeOrders[orderIndex].kitchenStatus = 'Ready 🛎️';
+            } else {
+                if(activeOrders[orderIndex].paymentStatus === 'Unpaid') {
+                    showToast("Please collect payment before completing this order! (Or process via Ledger if Pay Later)");
+                    return;
+                }
+                activeOrders.splice(orderIndex, 1);
+            }
+            localStorage.setItem('eatFreakActiveOrders', JSON.stringify(activeOrders));
+            showActiveOrders();
+        }
+    }
+
+    function markOrderPaid(orderId) {
+        let orderIndex = activeOrders.findIndex(o => o.id === orderId);
+        if(orderIndex > -1) {
+            activeOrders[orderIndex].paymentStatus = 'Paid';
+            localStorage.setItem('eatFreakActiveOrders', JSON.stringify(activeOrders));
+            
+            let salesHistory = JSON.parse(localStorage.getItem('eatFreakSales')) || [];
+            let historyIndex = salesHistory.findIndex(o => o.id === orderId);
+            if(historyIndex > -1) {
+                salesHistory[historyIndex].paymentStatus = 'Paid';
+                localStorage.setItem('eatFreakSales', JSON.stringify(salesHistory));
+            }
+            
+            showActiveOrders();
+        }
+    }
+
+    function markLedgerPaid(orderId) {
+        let salesHistory = JSON.parse(localStorage.getItem('eatFreakSales')) || [];
+        let historyIndex = salesHistory.findIndex(o => o.id === orderId);
+        if(historyIndex > -1) {
+            salesHistory[historyIndex].paymentStatus = 'Paid';
+            localStorage.setItem('eatFreakSales', JSON.stringify(salesHistory));
+        }
+        
+        let orderIndex = activeOrders.findIndex(o => o.id === orderId);
+        if(orderIndex > -1) {
+            activeOrders[orderIndex].paymentStatus = 'Paid';
+            localStorage.setItem('eatFreakActiveOrders', JSON.stringify(activeOrders));
+        }
+        
+        showLedger();
+    }
+
+    function showAdminDashboard() {
+        const container = document.getElementById("menuContainer");
+        let salesHistory = JSON.parse(localStorage.getItem('eatFreakSales')) || [];
+        let totalSales = 0;
+        salesHistory.forEach(order => {
+            if(order.paymentStatus !== 'Pay Later' && order.paymentStatus !== 'Unpaid') {
+                 totalSales += order.amount;
+            }
+        });
+
+        let html = `<div style="padding:20px; background:var(--card-bg); border-radius:var(--radius-lg); box-shadow:var(--shadow-soft); margin-top:20px;">
+            <h2 style="color:var(--primary-color); margin-top:0; font-size:1.5rem;">📊 Cafe Sales Dashboard</h2>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-top:-10px;">Data stored securely on device 🔒</p>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <span style="color:var(--text-muted); font-size:1.1rem;">Local Orders:</span>
+                <strong style="font-size:1.1rem; color:var(--text-main);">${salesHistory.length}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+                <span style="color:var(--text-muted); font-size:1.1rem;">Collected Revenue:</span>
+                <strong style="font-size:1.1rem; color:var(--success-color);">₹${totalSales}</strong>
+            </div>
+            
+            <button onclick="exportToCSV()" style="margin-bottom:10px; background:#107c41; color:white; border:none; padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">⬇️ Export Sales to Excel (CSV)</button>
+            <button onclick="showMenuEditor()" style="margin-bottom:20px; background:var(--accent-color); color:white; border:none; padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">✏️ Edit Entire Menu</button>
+
+            <hr style="border:0; border-top:2px dashed #eee; margin:20px 0;">
+            <h3 style="font-size:1.2rem; margin-bottom:15px; color:var(--text-main);">Recent Orders on this Device</h3>
+            
+            <div style="max-height:400px; overflow-y:auto; padding-right:10px;">
+        `;
+
+        if (salesHistory.length === 0) {
+            html += `<p style="text-align:center; color:var(--text-muted);">No sales recorded on this device yet.</p>`;
+        } else {
+            [...salesHistory].reverse().forEach((order, index) => {
+                let itemsString = order.items ? order.items.map(i => `${i.qty}x ${i.name}`).join(", ") : "Items hidden";
+                let badgeColor = (order.paymentStatus === 'Paid in Advance' || order.paymentStatus === 'Paid') ? 'var(--success-color)' : (order.paymentStatus === 'Pay Later' ? '#fca311' : 'var(--text-muted)');
+                
+                html += `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #f0f0f0;">
+                    <div style="display:flex; flex-direction:column; width: 70%;">
+                        <span style="font-weight:600; color:var(--text-main); font-size:0.95rem;">${order.table} <span style="font-size: 0.7rem; color:${badgeColor}; font-weight: 700;">(${order.paymentStatus})</span></span>
+                        <span style="color:var(--text-muted); font-size:0.8rem; margin-bottom: 4px;">${order.date} • ${order.time}</span>
+                        <span style="color:var(--text-muted); font-size:0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${itemsString}</span>
+                    </div>
+                    <strong style="color:var(--primary-color); font-size:1.1rem;">₹${order.amount}</strong>
+                </div>`;
+            });
+        }
+
+        html += `</div>
+            <button onclick="clearSalesData()" style="margin-top:25px; background:transparent; color:var(--text-muted); border:2px solid #eee; padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">Reset Local Data</button>
+            <button onclick="returnToMenu()" style="margin-top:10px; background:var(--primary-color); color:white; border:none; padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">Back to Menu</button>
+        </div>`;
+
+        container.innerHTML = html;
+        document.querySelector('.order-summary').style.display = 'none';
+        document.querySelector('.visual-top-container').style.display = 'none';
+    }
+
+    function exportToCSV() {
+        let salesHistory = JSON.parse(localStorage.getItem('eatFreakSales')) || [];
+        if (salesHistory.length === 0) {
+            showToast("No sales data available to export.");
+            return;
+        }
+
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Order ID,Date,Time,Table,Customer Phone,Payment Status,Total Amount,Items Ordered\n";
+
+        salesHistory.forEach(order => {
+            let itemsString = order.items ? order.items.map(i => `${i.qty}x ${i.name}`).join(" | ") : "N/A";
+            let row = [
+                order.id || "N/A",
+                order.date,
+                order.time,
+                order.table,
+                order.phone || "N/A",
+                order.paymentStatus || "Unknown",
+                order.amount,
+                `"${itemsString}"` 
+            ];
+            csvContent += row.join(",") + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `EatFreak_Sales_Export_${new Date().toLocaleDateString('en-IN').replace(/\//g, '-')}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Excel file exported successfully!");
+    }
+
+    function syncEditorInputs() {
+        menuData.forEach((cat, cIdx) => {
+            cat.items.forEach((item, iIdx) => {
+                let nameInput = document.getElementById(`nameInput_${cIdx}_${iIdx}`);
+                let priceInput = document.getElementById(`priceInput_${cIdx}_${iIdx}`);
+                if(nameInput && priceInput) {
+                    item.name = nameInput.value;
+                    item.price = parseInt(priceInput.value) || 0;
+                }
+            });
+        });
+    }
+
+    function showMenuEditor() {
+        let html = `<div style="padding:20px; background:var(--card-bg); border-radius:var(--radius-lg); box-shadow:var(--shadow-soft); margin-top:20px;">
+            <h2 style="color:var(--primary-color); margin-top:0; font-size:1.5rem;">✏️ Edit Menu</h2>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-top:-10px;">Edit names, prices, or add/remove items.</p>
+            
+            <div style="max-height:60vh; overflow-y:auto; padding-right:5px; margin-bottom: 15px;" id="menuEditorList">`;
+
+        menuData.forEach((cat, cIdx) => {
+            html += `<div style="background:#F8F9FA; padding:10px; border-radius:8px; margin-bottom:15px;">
+                        <h3 style="font-size:1rem; margin:0 0 10px 0; border-bottom:1px solid #ddd; padding-bottom:5px;">${cat.category}</h3>`;
+            cat.items.forEach((item, iIdx) => {
+                html += `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+                    <input type="text" id="nameInput_${cIdx}_${iIdx}" value="${item.name}" style="flex:1; padding:6px; border-radius:6px; border:1px solid #ccc; font-family:'Poppins', sans-serif; font-size:0.8rem;">
+                    <div style="display:flex; align-items:center;">
+                        <span style="font-weight:600; color:var(--text-muted); margin-right:2px;">₹</span>
+                        <input type="number" id="priceInput_${cIdx}_${iIdx}" value="${item.price}" style="width:50px; padding:6px; border-radius:6px; border:1px solid #ccc; font-family:'Poppins', sans-serif; font-weight:700; font-size:0.8rem; margin-right:6px;">
+                        
+                        <button onclick="removeMenuItem(${cIdx}, ${iIdx})" style="background:var(--primary-color); color:white; border:none; border-radius:6px; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer;" title="Delete Item">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                        </button>
+                    </div>
+                </div>`;
+            });
+            html += `<button onclick="addNewMenuItem(${cIdx})" style="margin-top:5px; background:var(--dark-blue-bg); color:white; border:none; padding:6px 12px; border-radius:6px; font-size:0.75rem; cursor:pointer;">➕ Add New Item</button>`;
+            html += `</div>`;
+        });
+
+        html += `</div>
+            <button onclick="saveMenuChanges()" style="background:var(--success-color); color:white; border:none; padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">Save Changes</button>
+            <button onclick="resetToDefaultMenu()" style="margin-top:10px; background:transparent; color:var(--primary-color); border:2px solid var(--primary-color); padding:10px; border-radius:12px; width:100%; font-weight:600; cursor:pointer; font-size:0.85rem;">Reset to Default Menu</button>
+            <button onclick="returnToMenu()" style="margin-top:10px; background:transparent; color:var(--text-muted); border:2px solid #eee; padding:12px; border-radius:12px; width:100%; font-weight:600; cursor:pointer;">Cancel</button>
+        </div>`;
+
+        document.getElementById("menuContainer").innerHTML = html;
+    }
+
+    function removeMenuItem(categoryIndex, itemIndex) {
+        if(confirm(`Are you sure you want to permanently delete "${menuData[categoryIndex].items[itemIndex].name}"?`)) {
+            syncEditorInputs();
+            menuData[categoryIndex].items.splice(itemIndex, 1);
+            localStorage.setItem('eatFreakMenu_v4', JSON.stringify(menuData));
+            showMenuEditor();
+        }
+    }
+
+    function addNewMenuItem(categoryIndex) {
+        let name = prompt("Enter new item name:");
+        if (!name || name.trim() === "") return;
+        
+        let price = prompt(`Enter price for ${name} (₹):`);
+        if (!price || isNaN(parseInt(price))) return;
+
+        syncEditorInputs(); 
+
+        menuData[categoryIndex].items.push({
+            id: "item_" + Date.now(), 
+            name: name.trim(),
+            desc: "",
+            price: parseInt(price)
+        });
+
+        localStorage.setItem('eatFreakMenu_v4', JSON.stringify(menuData));
+        showMenuEditor();
+    }
+
+    function saveMenuChanges() {
+        syncEditorInputs();
+        localStorage.setItem('eatFreakMenu_v4', JSON.stringify(menuData));
+        showToast("Menu updated and saved successfully!");
+        returnToMenu(); 
+    }
+
+    function resetToDefaultMenu() {
+        if(confirm("Are you sure? This will remove all added items and custom edits, restoring the original menu.")) {
+            localStorage.removeItem('eatFreakMenu_v4');
+            menuData = JSON.parse(JSON.stringify(defaultMenuData));
+            showToast("Menu reset to default!");
+            returnToMenu();
+        }
+    }
+
+    function clearSalesData() {
+        if(confirm("Are you sure you want to delete all local sales history? This cannot be undone.")) {
+            localStorage.removeItem('eatFreakSales');
+            showAdminDashboard();
+        }
+    }
+
+    function submitOrder(paymentStatus) {
+        let orderCart = carts[currentTable];
+        let phoneInput = document.getElementById("customerPhone").value.trim();
+        
+        if (paymentStatus === 'Pay Later') {
+            if (phoneInput.length < 10) {
+                showToast("Please enter a valid 10-digit phone number so you can send a payment reminder later.");
+                return;
+            }
+        }
+
+        let total = 0;
+        let itemsForActiveList = [];
+
+        allItemsArray.forEach(item => {
+            const qty = orderCart[item.id] || 0;
+            if (qty > 0) {
+                total += item.price * qty;
+                // Added id storage for perfect mapping during edits
+                itemsForActiveList.push({id: item.id, name: item.name, qty: qty, price: item.price});
+            }
+        });
+
+        let now = new Date();
+        let orderDate = now.toLocaleDateString('en-IN');
+        let orderTime = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        let orderId = 'ORD-' + Date.now();
+
+        activeOrders.push({
+            id: orderId,
+            table: currentTable,
+            phone: phoneInput,
+            items: itemsForActiveList,
+            total: total,
+            paymentStatus: paymentStatus,
+            kitchenStatus: 'Preparing 🍳',
+            time: orderTime,
+            date: orderDate
+        });
+        localStorage.setItem('eatFreakActiveOrders', JSON.stringify(activeOrders));
+
+        let salesHistory = JSON.parse(localStorage.getItem('eatFreakSales')) || [];
+        salesHistory.push({ 
+            id: orderId,
+            date: orderDate, 
+            time: orderTime, 
+            table: currentTable,
+            phone: phoneInput,
+            paymentStatus: paymentStatus,
+            amount: total,
+            items: itemsForActiveList 
+        });
+        localStorage.setItem('eatFreakSales', JSON.stringify(salesHistory));
+
+        const googleAppUrl = "https://script.google.com/macros/s/AKfycbzIOHKN7Nz5k4cMe86xu4fcwL0384XSijMuU0soCa2IU4l8eiKjZZ6AWJEGfZzUDVwo/exec";        
+        const formData = new URLSearchParams();
+        formData.append('date', orderDate);
+        formData.append('time', orderTime);
+        formData.append('total', total);
+        formData.append('details', `*NEW ORDER - EAT FREAK*\n*Location: ${currentTable}*\n*Status: ${paymentStatus}*\n\n` + itemsForActiveList.map(i => `▪️ ${i.qty}x ${i.name} (₹${i.price * i.qty})`).join('\n') + `\n\n*Total Amount: ₹${total}*`);
+
+        fetch(googleAppUrl, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: formData.toString()
+        }).catch(error => console.error('Error logging to Google Sheets:', error));
+
+        showToast(`Order sent to kitchen! (Status: ${paymentStatus})`);
+
+        closeCart();
+        carts[currentTable] = {};
+
+        if (dynamicTables.includes(currentTable)) {
+            dynamicTables = dynamicTables.filter(t => t !== currentTable);
+            delete carts[currentTable];
+            currentTable = "Table 1"; 
+        }
+        
+        saveState(); 
+        renderTableTracker();
+        renderMenu();
+        updateOrderTotal();
+    }
+
+    function returnToMenu() {
+        document.querySelector('.visual-top-container').style.display = 'block';
+        document.querySelector('.order-summary').style.display = 'flex';
+        
+        const searchInput = document.getElementById("searchInput");
+        if (searchInput) searchInput.value = "";
+        
+        renderCategoryChips();
+        renderMenu();
+        renderTableTracker();
+        
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+</script>
+
+</body>
+</html>
